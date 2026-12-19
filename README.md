@@ -22,7 +22,8 @@ This project compares four sentiment analysis tools — TextBlob, VADER, BERT, a
 
 3. Set up environment variables:
    - Copy `.env.example` to `.env` and fill in your values
-   - Required: `API_KEY=your_twitter_api_key_here` (this won't work unless you have a key and credits, data from this script is stored in collected_tweets.csv)
+   - Only fresh collection needs a key. For paid X search set `TWITTER_SEARCH_PROVIDER=blipbird` and `BLIPBIRD_API_KEY` in `.env`. The collector requests one page per word and pays for returned posts before filtering by language.
+   - Removing both settings restores the legacy `API_KEY` configuration. TwitterAPI.io has shut down. You can still use `collected_tweets.csv` without running the collector.
    - Optional: `PYTHONDONTWRITEBYTECODE=1` (prevents __pycache__ creation - i find this annoying)
 
 4. Run tests (optional):

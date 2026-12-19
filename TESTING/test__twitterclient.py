@@ -5,6 +5,7 @@ from unittest.mock import patch, MagicMock
 from src.data_collection.twitter_client import TwitterClient
 
 class TestTwitterClient(unittest.TestCase):
+    @patch.dict(os.environ, {"API_KEY": "legacy", "TWITTER_SEARCH_PROVIDER": "twitterapi"})
     def setUp(self):
         self.client = TwitterClient()
 
@@ -36,7 +37,7 @@ class TestTwitterClient(unittest.TestCase):
         response = self.client.fetch_tweets("test")
         self.assertIsInstance(response, dict)
 
-    @patch.dict(os.environ, {"API_KEY": ""})
+    @patch.dict(os.environ, {"API_KEY": "", "TWITTER_SEARCH_PROVIDER": "twitterapi"})
     def test_initialization_with_empty_api_key(self):
         with self.assertRaises(ValueError):
             TwitterClient()
@@ -72,3 +73,25 @@ class TestTwitterClient(unittest.TestCase):
             mock_get.return_value = mock_response
             response = self.client.fetch_tweets("")
             self.assertIsInstance(response, dict)
+
+    @patch.dict(os.environ, {"TWITTER_SEARCH_PROVIDER": "blipbird", "API_KEY": "old",
+                             "BLIPBIRD_API_KEY": "search"})
+    @patch("requests.get")
+    def test_word_list_entry_is_one_query_and_english_text_is_preserved(self, get):
+        from src.data_collection.data_extraction import extract_english_text
+
+        get.return_value.json.return_value = {
+            "tweets": [{"text": "first", "lang": "en"}, {"text": "autre", "lang": "fr"}]
+        }
+        result = TwitterClient().fetch_tweets("R&D #policy")
+        self.assertEqual(extract_english_text(result), ["first"])
+        get.assert_called_once_with(
+            "https://api.blipbird.com/twitter/tweet/advanced_search?query=R%26D+%23policy",
+            headers={"X-API-Key": "search"}, timeout=20, allow_redirects=False,
+        )
+
+    @patch.dict(os.environ, {"TWITTER_SEARCH_PROVIDER": "blipbird", "API_KEY": "old",
+                             "BLIPBIRD_API_KEY": ""})
+    def test_selected_provider_requires_its_own_key(self):
+        with self.assertRaisesRegex(ValueError, "BLIPBIRD_API_KEY"):
+            TwitterClient()
